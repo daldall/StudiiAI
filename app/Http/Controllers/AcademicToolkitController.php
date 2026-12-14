@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\GeminiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -33,6 +34,25 @@ class AcademicToolkitController extends Controller
         try {
             $text = $this->extractTextFromPdf($pdfFile->getRealPath());
             $summary = $this->gemini->summarizeText($text, $this->apiKey());
+            $slides = $this->extractPdfSlides($pdfFile->getRealPath(), $pdfFile->getClientOriginalName());
+
+            $pageTexts = [];
+            foreach ($slides as $slide) {
+                $pageTexts[(int) $slide['page']] = $this->extractPdfPageText(
+                    $pdfFile->getRealPath(),
+                    (int) $slide['page']
+                );
+            }
+
+            $slideExplanations = $this->gemini->explainSlides($pageTexts, $this->apiKey());
+            foreach ($slides as &$slide) {
+                $explanation = $slideExplanations[(int) $slide['page']] ?? null;
+                $slide['title'] = $explanation['title'] ?? ('Slide halaman ' . $slide['page']);
+                $slide['explanation'] = $explanation['explanation'] ?? 'Belum ada penjelasan untuk slide ini.';
+            }
+            unset($slide);
+
+            $request->session()->put('chat_slides', $slides);
         } catch (RuntimeException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
         }
@@ -42,6 +62,7 @@ class AcademicToolkitController extends Controller
             'data' => [
                 'summary' => $summary,
                 'source_name' => $pdfFile->getClientOriginalName(),
+                'slides' => $slides,
             ],
         ]);
     }
@@ -138,7 +159,8 @@ class AcademicToolkitController extends Controller
             $history,
             $validated['persona'] ?? 'tutor',
             $validated['context'] ?? null,
-            $this->chatApiKey()
+            $this->chatApiKey(),
+            (array) $request->session()->get('chat_slides', [])
         );
 
         return response()->json([
@@ -146,6 +168,7 @@ class AcademicToolkitController extends Controller
             'data' => [
                 'reply' => $reply,
                 'persona' => $validated['persona'] ?? 'tutor',
+                'slides' => (array) $request->session()->get('chat_slides', []),
             ],
         ]);
     }
@@ -199,5 +222,76 @@ class AcademicToolkitController extends Controller
         }
 
         return $text;
+    }
+
+    private function extractPdfSlides(string $pdfPath, string $sourceName): array
+    {
+        $binary = trim((string) shell_exec('command -v pdftoppm 2>/dev/null'));
+        if ($binary === '') {
+            return [];
+        }
+
+        $folder = 'slide-previews/' . bin2hex(random_bytes(8));
+        $relativeDir = 'public/' . $folder;
+        $outputDir = storage_path('app/' . $relativeDir);
+
+        if (!is_dir($outputDir) && !mkdir($outputDir, 0755, true) && !is_dir($outputDir)) {
+            return [];
+        }
+
+        $process = new Process([
+            'pdftoppm',
+            '-jpeg',
+            '-r',
+            '90',
+            '-l',
+            '20',
+            $pdfPath,
+            $outputDir . '/slide',
+        ]);
+        $process->setTimeout(90);
+        $process->run();
+
+        if (!$process->isSuccessful()) {
+            return [];
+        }
+
+        $files = glob($outputDir . '/slide-*.jpg') ?: [];
+        natsort($files);
+
+        $slides = [];
+        foreach (array_values($files) as $index => $file) {
+            $filename = basename($file);
+            $slides[] = [
+                'page' => $index + 1,
+                'url' => Storage::url($folder . '/' . $filename),
+                'path' => $file,
+                'source_name' => $sourceName,
+            ];
+        }
+
+        return $slides;
+    }
+
+    private function extractPdfPageText(string $pdfPath, int $page): string
+    {
+        $process = new Process([
+            'pdftotext',
+            '-f',
+            (string) $page,
+            '-l',
+            (string) $page,
+            '-layout',
+            '-enc',
+            'UTF-8',
+            '-q',
+            $pdfPath,
+            '-',
+        ]);
+
+        $process->setTimeout(30);
+        $process->run();
+
+        return $process->isSuccessful() ? trim($process->getOutput()) : '';
     }
 }
