@@ -135,6 +135,89 @@ PROMPT;
     }
 
     // ---------------------------------------------------------------------
+    // Slide explanations
+    // ---------------------------------------------------------------------
+
+    public function explainSlides(array $pageTexts, ?string $apiKey = null): array
+    {
+        $fallback = [];
+        foreach ($pageTexts as $page => $text) {
+            $cleanText = trim((string) $text);
+            $fallback[$page] = [
+                'title' => 'Slide halaman ' . $page,
+                'explanation' => $cleanText !== ''
+                    ? Str::limit(preg_replace('/\s+/', ' ', $cleanText), 220, '...')
+                    : 'Tidak ada teks yang dapat dibaca pada halaman ini.',
+            ];
+        }
+
+        if (!$apiKey || $pageTexts === []) {
+            return $fallback;
+        }
+
+        $materials = [];
+        foreach ($pageTexts as $page => $text) {
+            $materials[] = "[[HALAMAN {$page}]]\n" . Str::limit(trim((string) $text), 7000, '');
+        }
+
+        $prompt = <<<PROMPT
+Buat penjelasan singkat untuk setiap slide PDF agar mudah dipahami oleh mahasiswa pemula.
+Gunakan hanya teks pada masing-masing halaman. Jangan menggabungkan atau mengarang penjelasan.
+
+Format JSON:
+{
+  "slides": [
+    {"page": 1, "title": "judul ringkas slide", "explanation": "penjelasan 2-4 kalimat: inti, cara kerja/alasan, dan contoh bila ada di slide"}
+  ]
+}
+
+Aturan:
+- Buat satu item untuk setiap halaman pada daftar berikut.
+- Jika halaman hanya berisi judul, rumus, daftar, atau diagram, jelaskan makna dan hubungannya secara jelas.
+- Jika teks tidak cukup, tulis: "Konten halaman terlalu terbatas untuk dijelaskan lebih rinci."
+- Gunakan bahasa Indonesia sederhana dan tepat.
+
+Materi per halaman:
+{$this->prepareListText($materials)}
+PROMPT;
+
+        $response = $this->callGemini($apiKey, $prompt, $this->slideExplanationSchema(), 0.3);
+        $slides = $response['slides'] ?? [];
+
+        if (!is_array($slides)) {
+            return $fallback;
+        }
+
+        $normalized = [];
+        foreach ($slides as $slide) {
+            if (!is_array($slide)) {
+                continue;
+            }
+            $page = (int) ($slide['page'] ?? 0);
+            $title = trim((string) ($slide['title'] ?? ''));
+            $explanation = trim((string) ($slide['explanation'] ?? ''));
+            if ($page > 0 && ($title !== '' || $explanation !== '')) {
+                $normalized[$page] = [
+                    'title' => $title !== '' ? $title : 'Slide halaman ' . $page,
+                    'explanation' => $explanation !== '' ? $explanation : ($fallback[$page]['explanation'] ?? ''),
+                ];
+            }
+        }
+
+        foreach ($fallback as $page => $slide) {
+            $normalized[$page] ??= $slide;
+        }
+        ksort($normalized);
+
+        return $normalized;
+    }
+
+    private function prepareListText(array $items): string
+    {
+        return implode("\n\n", array_slice($items, 0, 30));
+    }
+
+    // ---------------------------------------------------------------------
     // Flashcards
     // ---------------------------------------------------------------------
 
@@ -325,7 +408,7 @@ PROMPT;
     // AI Chat Bot (Tutor / Study Buddy)
     // ---------------------------------------------------------------------
 
-    public function chat(array $messages, string $persona = 'tutor', ?string $context = null, ?string $apiKey = null): string
+    public function chat(array $messages, string $persona = 'tutor', ?string $context = null, ?string $apiKey = null, array $slides = []): string
     {
         $lastMessage = end($messages);
         $userText = is_array($lastMessage) ? ($lastMessage['content'] ?? '') : (string) $lastMessage;
@@ -337,13 +420,19 @@ PROMPT;
         $systemInstruction = $this->buildChatSystemInstruction($persona, $context);
         $contents = $this->formatChatContents($messages);
 
+        if (!empty($slides)) {
+            $this->attachSlidesToLastUserMessage($contents, $slides);
+        }
+
         if (empty($contents)) {
             return $this->fallbackChatResponse($userText, $persona);
         }
 
-        $configuredModel = (string) (config('services.gemini.chat_model') ?: 'gemini-3.5-flash-lite');
+        $configuredModel = (string) (config('services.gemini.chat_model') ?: 'gemini-2.5-flash');
         $candidateModels = array_values(array_unique(array_filter([
             $configuredModel,
+            'gemini-2.5-flash',
+            'gemini-2.5-flash-lite',
             'gemini-3.5-flash-lite',
             'gemini-3.8-flash',
         ])));
@@ -425,6 +514,8 @@ TXT,
             $base .= "\n\nKonteks materi yang sedang dipelajari pengguna saat ini:\n\"\"\"\n{$cleanedContext}\n\"\"\"\nJika relevan dengan pertanyaan pengguna, gunakan dan rujuk konteks materi di atas.";
         }
 
+        $base .= "\n\nJika PDF/slide tersedia dan relevan, setelah penjelasan tambahkan satu atau beberapa penanda dalam format tepat [[SLIDE:nomor]] pada baris sendiri. Gunakan nomor halaman yang benar dan hanya untuk halaman yang benar-benar mendukung jawaban. Jangan tampilkan penanda bila tidak ada slide relevan.";
+
         return $base;
     }
 
@@ -465,6 +556,40 @@ TXT,
         return array_slice($formatted, -8);
     }
 
+    private function attachSlidesToLastUserMessage(array &$contents, array $slides): void
+    {
+        if (empty($contents)) {
+            return;
+        }
+
+        $lastIndex = array_key_last($contents);
+        if ($contents[$lastIndex]['role'] !== 'user') {
+            return;
+        }
+
+        foreach (array_slice($slides, 0, 4) as $slide) {
+            $path = (string) ($slide['path'] ?? '');
+            if ($path === '' || !is_file($path)) {
+                continue;
+            }
+
+            $image = @file_get_contents($path);
+            if ($image === false) {
+                continue;
+            }
+
+            $contents[$lastIndex]['parts'][] = [
+                'text' => 'Halaman slide nomor ' . ((int) ($slide['page'] ?? 0)) . ':',
+            ];
+            $contents[$lastIndex]['parts'][] = [
+                'inlineData' => [
+                    'mimeType' => 'image/jpeg',
+                    'data' => base64_encode($image),
+                ],
+            ];
+        }
+    }
+
     private function fallbackChatResponse(string $userText, string $persona): string
     {
         if ($persona === 'socratic') {
@@ -487,9 +612,11 @@ TXT,
         // Dua percobaan HTTP + pemrosesan bisa melebihi batas default 30 detik.
         @set_time_limit(240);
 
-        $configuredModel = (string) (config('services.gemini.model') ?: 'gemini-3.5-flash-lite');
+        $configuredModel = (string) (config('services.gemini.model') ?: 'gemini-2.5-flash');
         $candidateModels = array_values(array_unique(array_filter([
             $configuredModel,
+            'gemini-2.5-flash',
+            'gemini-2.5-flash-lite',
             'gemini-3.5-flash-lite',
             'gemini-3.8-flash',
         ])));
@@ -749,6 +876,28 @@ TXT,
                 ],
             ],
             'required' => ['summary', 'days'],
+        ];
+    }
+
+    private function slideExplanationSchema(): array
+    {
+        return [
+            'type' => 'OBJECT',
+            'properties' => [
+                'slides' => [
+                    'type' => 'ARRAY',
+                    'items' => [
+                        'type' => 'OBJECT',
+                        'properties' => [
+                            'page' => ['type' => 'INTEGER'],
+                            'title' => ['type' => 'STRING'],
+                            'explanation' => ['type' => 'STRING'],
+                        ],
+                        'required' => ['page', 'title', 'explanation'],
+                    ],
+                ],
+            ],
+            'required' => ['slides'],
         ];
     }
 

@@ -68,6 +68,10 @@ body.app-body {
 	overflow-x: hidden;
 }
 
+.text-muted {
+	color: var(--text-secondary) !important;
+}
+
 /* Accessibility Skip link */
 .skip-link {
 	position: absolute;
@@ -1340,4 +1344,34 @@ body.app-body {
 .mobile-nav-link.active {
 	color: #ffffff;
 	background: rgba(255, 255, 255, 0.06);
+}
+
+.chat-slide-gallery {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 0.75rem;
+	margin-top: 0.8rem;
+}
+
+.chat-slide-copy {
+	padding: 0.65rem 0.7rem 0.7rem;
+}
+
+.chat-slide-title {
+	color: #ffffff !important;
+	font-size: 0.82rem;
+	font-weight: 700;
+	margin-bottom: 0.35rem;
+}
+
+.chat-slide-copy p {
+	color: #d1d5df !important;
+	font-size: 0.76rem;
+	line-height: 1.45;
+	margin: 0 0 0.45rem;
+}
+
+.chat-slide-copy small {
+	color: #9299a8 !important;
+	font-size: 0.68rem;
 }

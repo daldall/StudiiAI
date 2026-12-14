@@ -211,7 +211,7 @@ function openHistoryEntry(entryId) {
 	target.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
 	if (entry.tool === 'text-tools' && entry.data?.summary) {
-		updateChatStudyContext(entry.data.summary.title, entry.data.summary.plain_summary);
+		updateChatStudyContext(entry.data.summary.title, entry.data.summary.plain_summary, entry.data.slides ?? []);
 	}
 }
 
@@ -236,6 +236,23 @@ function pushHistory(tool, data, formData) {
 
 const CHAT_STORAGE_KEY = 'studiiai-chat-v1';
 let currentStudyContext = null;
+let currentSlides = [];
+
+function extractSlideMarkers(text, slides = []) {
+	if (!text) return { text: '', slides: [] };
+	const pageNumbers = new Set();
+	const cleanText = text.replace(/\[\[SLIDE:([^\]]+)\]\]/gi, (match, value) => {
+		String(value).split(/[,\s]+/).forEach((part) => {
+			const page = Number.parseInt(part, 10);
+			if (Number.isFinite(page)) pageNumbers.add(page);
+		});
+		return '';
+	}).replace(/\n{3,}/g, '\n\n').trim();
+	const matchedSlides = Array.from(pageNumbers)
+		.map((page) => slides.find((slide) => Number(slide.page) === page))
+		.filter(Boolean);
+	return { text: cleanText, slides: matchedSlides };
+}
 
 function formatChatMarkdown(text) {
 	if (!text) return '';
@@ -272,38 +289,69 @@ function saveChatHistory(history) {
 	}
 }
 
-function updateChatStudyContext(title, plainSummary) {
+function updateChatStudyContext(title, plainSummary, slides = []) {
 	currentStudyContext = `Materi: ${title}\nRingkasan: ${plainSummary}`;
+	currentSlides = Array.isArray(slides) ? slides : [];
 	const badge = document.getElementById('chat-context-badge');
 	const label = badge?.querySelector('.chat-context-title');
 	if (badge && label) {
-		label.textContent = `Materi aktif: ${truncateText(title, 22)}`;
+		label.textContent = `Materi aktif: ${truncateText(title, 22)}${currentSlides.length ? ` • ${currentSlides.length} slide` : ''}`;
 		badge.classList.remove('d-none');
 	}
 }
 
 function removeChatStudyContext() {
 	currentStudyContext = null;
+	currentSlides = [];
 	const badge = document.getElementById('chat-context-badge');
 	if (badge) {
 		badge.classList.add('d-none');
 	}
 }
 
-function appendChatBubble(role, content) {
+function appendChatBubble(role, content, slides = []) {
 	const container = document.querySelector('[data-chat-messages]');
 	if (!container) return;
 
 	const isUser = role === 'user';
+	let cleanContent = content;
+	let matchedSlides = slides;
+	if (!isUser) {
+		const extracted = extractSlideMarkers(content, slides.length ? slides : currentSlides);
+		cleanContent = extracted.text;
+		const availableSlides = slides.length ? slides : currentSlides;
+		matchedSlides = extracted.slides.length ? extracted.slides : availableSlides.slice(0, 3);
+	}
+
 	const bubble = document.createElement('div');
 	bubble.className = `chat-bubble ${isUser ? 'chat-bubble-user' : 'chat-bubble-bot'}`;
 
 	const inner = document.createElement('div');
 	inner.className = 'chat-bubble-content';
 	if (isUser) {
-		inner.textContent = content;
+		inner.textContent = cleanContent;
 	} else {
-		inner.innerHTML = formatChatMarkdown(content);
+		inner.innerHTML = formatChatMarkdown(cleanContent);
+		if (matchedSlides.length) {
+			const gallery = document.createElement('div');
+			gallery.className = 'chat-slide-gallery';
+			matchedSlides.forEach((slide) => {
+				const figure = document.createElement('figure');
+				figure.className = 'chat-slide-preview';
+				figure.innerHTML = `
+					<a href="${escapeHtml(slide.url)}" target="_blank" rel="noopener">
+						<img src="${escapeHtml(slide.url)}" alt="${escapeHtml(slide.title || `Slide halaman ${slide.page}`)}">
+					</a>
+					<div class="chat-slide-copy">
+						<div class="chat-slide-title">${escapeHtml(slide.title || `Slide halaman ${slide.page}`)}</div>
+						<p>${escapeHtml(slide.explanation || 'Belum ada penjelasan untuk slide ini.')}</p>
+						<small>Halaman ${Number(slide.page)} · Klik gambar untuk memperbesar</small>
+					</div>
+				`;
+				gallery.appendChild(figure);
+			});
+			inner.appendChild(gallery);
+		}
 	}
 
 	bubble.appendChild(inner);
@@ -316,7 +364,7 @@ function renderSavedChatMessages() {
 	if (!history.length) return;
 
 	history.forEach((msg) => {
-		appendChatBubble(msg.role, msg.content);
+		appendChatBubble(msg.role, msg.content, Array.isArray(msg.slides) ? msg.slides : []);
 	});
 }
 
@@ -393,10 +441,11 @@ async function handleChatSubmit(event) {
 		}
 
 		const reply = payload?.data?.reply ?? 'Maaf, belum bisa menjawab saat ini.';
-		appendChatBubble('model', reply);
+		const replySlides = Array.isArray(payload?.data?.slides) ? payload.data.slides : currentSlides;
+		appendChatBubble('model', reply, replySlides);
 
 		history.push({ role: 'user', content: message });
-		history.push({ role: 'model', content: reply });
+		history.push({ role: 'model', content: reply, slides: replySlides });
 		saveChatHistory(history);
 	} catch (error) {
 		appendChatBubble('model', `⚠️ ${error.message || 'Terjadi gangguan saat memproses jawaban.'}`);
@@ -466,6 +515,27 @@ function renderTextTools(data) {
 		</div>
 	` : '';
 
+	const slides = Array.isArray(data.slides) ? data.slides : [];
+	const slidesHtml = slides.length ? `
+		<div class="result-box mb-3">
+			<div class="fw-semibold text-white mb-2">Preview slide PDF</div>
+			<div class="chat-slide-gallery">
+				${slides.map((slide) => `
+					<figure class="chat-slide-preview">
+						<a href="${escapeHtml(slide.url)}" target="_blank" rel="noopener">
+							<img src="${escapeHtml(slide.url)}" alt="${escapeHtml(slide.title || `Slide halaman ${slide.page}`)}">
+						</a>
+						<div class="chat-slide-copy">
+							<div class="chat-slide-title">${escapeHtml(slide.title || `Slide halaman ${slide.page}`)}</div>
+							<p>${escapeHtml(slide.explanation || 'Belum ada penjelasan untuk slide ini.')}</p>
+							<small>Halaman ${Number(slide.page)} · Klik gambar untuk memperbesar</small>
+						</div>
+					</figure>
+				`).join('')}
+			</div>
+		</div>
+	` : '';
+
 	return `
 		<div class="result-scroll">
 			<div class="result-head">
@@ -507,6 +577,7 @@ function renderTextTools(data) {
 
 			${keyTermsHtml}
 			${reviewHtml}
+			${slidesHtml}
 		</div>
 	`;
 }
@@ -723,7 +794,7 @@ async function submitAiForm(form, submitter) {
 			pushHistory(tool, data, formData);
 
 			if (tool === 'text-tools' && data.summary) {
-				updateChatStudyContext(data.summary.title ?? 'Materi PDF', data.summary.plain_summary ?? '');
+				updateChatStudyContext(data.summary.title ?? 'Materi PDF', data.summary.plain_summary ?? '', data.slides ?? []);
 			}
 		}
 	} catch (error) {
