@@ -1,64 +1,68 @@
 @extends('layouts.app')
 
 @section('content')
-{{-- ========================= HERO SECTION (PARLO 3D PERSPECTIVE) ========================= --}}
+{{-- ========================= HERO SECTION ========================= --}}
 <section class="hero-perspective-wrapper">
-    <div class="perspective-grid-layer">
+    <div class="perspective-grid-layer" aria-hidden="true">
         <div class="perspective-grid-mesh"></div>
     </div>
 
     <div class="hero-content">
-        {{-- Status badge --}}
-        <div class="hero-badge-pill">
-            <span class="{{ $isConfigured ? 'status-dot-emerald' : 'status-dot-amber' }}"></span>
-            <span>{{ $isConfigured ? 'Gemini 3.5 Flash Active' : 'Mode Fallback Aktif' }}</span>
-            <span class="text-muted ms-1">• v2.0</span>
-        </div>
-
-        {{-- Headline --}}
-        <h1 class="hero-headline">
-            Built for every subject.<br>
-            <span class="text-sub">One autonomous study companion.</span>
-        </h1>
-
-        {{-- Subtitle --}}
-        <p class="hero-subtitle">
-            StudiiAI membaca materi, merangkum poin kritis secara mendalam, menghasilkan flashcards &amp; kuis active recall, menyusun sitasi terstandar, dan mendampingi belajarmu secara otonom.
-        </p>
-
-        {{-- Action Buttons --}}
-        <div class="hero-cta-group">
-            <a href="#text-tools" class="btn-parlo-white text-decoration-none">
-                Mulai Rangkum PDF <i class="bi bi-arrow-right ms-1"></i>
-            </a>
-            <button type="button" class="btn-parlo-dark" data-open-chat>
-                <i class="bi bi-chat-dots me-1"></i> Tanya Tutor AI
-            </button>
-        </div>
-
-        {{-- 4 Value Props (Parlo Bottom Row) --}}
-        <div class="hero-value-props">
-            <div class="value-prop-item">
-                <span class="value-prop-num">01</span>
-                <h4 class="value-prop-title">PDF Rangkuman</h4>
-                <p class="value-prop-desc">Ekstraksi dokumen kuliah dan rangkuman proporsional tanpa info penting yang tertinggal.</p>
+        <div class="hero-copy">
+            <div class="hero-badge-pill">
+                <span class="{{ $isConfigured ? 'status-dot-emerald' : 'status-dot-amber' }}"></span>
+                <span>{{ $isConfigured ? 'Asisten belajar aktif' : 'Mode dasar aktif' }}</span>
+                <span class="text-muted ms-1">v2.0</span>
             </div>
-            <div class="value-prop-item">
-                <span class="value-prop-num">02</span>
-                <h4 class="value-prop-title">Active Recall</h4>
-                <p class="value-prop-desc">Flashcards flip interaktif dan kuis pilihan ganda dengan umpan balik konsep instan.</p>
-            </div>
-            <div class="value-prop-item">
-                <span class="value-prop-num">03</span>
-                <h4 class="value-prop-title">Sitasi Ilmiah</h4>
-                <p class="value-prop-desc">Format baku APA 7th, MLA 9, IEEE, dan Harvard siap disalin langsung ke makalah.</p>
-            </div>
-            <div class="value-prop-item">
-                <span class="value-prop-num">04</span>
-                <h4 class="value-prop-title">Tutor AI 24/7</h4>
-                <p class="value-prop-desc">Asisten belajar responsif dengan persona Kakak Tingkat, Sokratik, dan Dosen.</p>
+
+            <p class="hero-kicker">Ruang belajar akademik</p>
+            <h1 class="hero-headline">
+                Materi rumit, lebih mudah dicerna.
+            </h1>
+
+            <p class="hero-subtitle">
+                Baca PDF, susun rangkuman, latih ingatan, dan simpan sitasi dalam satu alur kerja yang tetap teratur.
+            </p>
+
+            <div class="hero-cta-group">
+                <a href="#text-tools" class="btn-parlo-white text-decoration-none">
+                    Mulai dari PDF
+                </a>
+                <button type="button" class="btn-parlo-dark" data-open-chat>
+                    <i class="bi bi-chat-dots me-1" aria-hidden="true"></i>
+                    Tanya Tutor AI
+                </button>
             </div>
         </div>
+
+        <aside class="hero-workspace-map" aria-label="Alur kerja StudiiAI">
+            <div class="hero-workspace-head">
+                <span>Alur belajar</span>
+                <strong>5 alat</strong>
+            </div>
+            <ol class="hero-workspace-list">
+                <li>
+                    <span class="workspace-index">01</span>
+                    <span><strong>Rangkuman PDF</strong><small>Ekstrak poin penting</small></span>
+                </li>
+                <li>
+                    <span class="workspace-index">02</span>
+                    <span><strong>Recall aktif</strong><small>Flashcard dan kuis</small></span>
+                </li>
+                <li>
+                    <span class="workspace-index">03</span>
+                    <span><strong>Referensi</strong><small>Format sitasi akademik</small></span>
+                </li>
+                <li>
+                    <span class="workspace-index">04</span>
+                    <span><strong>Rencana studi</strong><small>Atur jadwal harian</small></span>
+                </li>
+                <li>
+                    <span class="workspace-index">05</span>
+                    <span><strong>Tutor AI</strong><small>Tanya materi secara langsung</small></span>
+                </li>
+            </ol>
+        </aside>
     </div>
 </section>
 

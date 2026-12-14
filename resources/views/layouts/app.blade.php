@@ -26,8 +26,8 @@
 <header class="app-topbar">
     <div class="topbar-container">
         {{-- Brand / Logo --}}
-        <a class="topbar-brand" href="{{ route('dashboard') }}">
-            <div class="brand-icon-parlo">
+        <a class="topbar-brand" href="{{ route('dashboard') }}" aria-label="StudiiAI, kembali ke beranda">
+            <div class="brand-icon-parlo" aria-hidden="true">
                 <i class="bi bi-slash-lg" style="transform: rotate(45deg); font-size: 0.9rem;"></i>
             </div>
             <span class="brand-name">StudiiAI</span>
@@ -47,11 +47,11 @@
         {{-- Right Side Actions --}}
         <div class="topbar-actions">
             <button type="button" class="btn-parlo-dark d-none d-sm-inline-flex" data-open-chat title="Buka Tutor AI">
-                <span class="status-dot-emerald me-1"></span>
+                <i class="bi bi-chat-dots me-1" aria-hidden="true"></i>
                 Tutor AI
             </button>
             <a href="#text-tools" class="btn-parlo-white">
-                Mulai Belajar <i class="bi bi-arrow-right ms-1"></i>
+                Mulai belajar
             </a>
             <button class="btn-icon-topbar d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNav" aria-controls="mobileNav" aria-label="Toggle navigation">
                 <i class="bi bi-list fs-5"></i>
