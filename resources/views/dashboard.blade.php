@@ -12,12 +12,11 @@
             <div class="hero-badge-pill">
                 <span class="{{ $isConfigured ? 'status-dot-emerald' : 'status-dot-amber' }}"></span>
                 <span>{{ $isConfigured ? 'Asisten belajar aktif' : 'Mode dasar aktif' }}</span>
-                <span class="text-muted ms-1">v2.0</span>
             </div>
 
             <p class="hero-kicker">Ruang belajar akademik</p>
             <h1 class="hero-headline">
-                Materi rumit, lebih mudah dicerna.
+                Materi rumit, <mark>lebih mudah dicerna.</mark>
             </h1>
 
             <p class="hero-subtitle">
@@ -35,39 +34,63 @@
             </div>
         </div>
 
-        <aside class="hero-workspace-map" aria-label="Alur kerja StudiiAI">
+        <aside class="hero-workspace-map" aria-label="Contoh hasil StudiiAI">
             <div class="hero-workspace-head">
-                <span>Alur belajar</span>
-                <strong>5 alat</strong>
+                <span>Contoh hasil</span>
+                <strong>Dari PDF ke siap ujian</strong>
             </div>
-            <ol class="hero-workspace-list">
-                <li>
-                    <span class="workspace-index">01</span>
-                    <span><strong>Rangkuman PDF</strong><small>Ekstrak poin penting</small></span>
-                </li>
-                <li>
-                    <span class="workspace-index">02</span>
-                    <span><strong>Recall aktif</strong><small>Flashcard dan kuis</small></span>
-                </li>
-                <li>
-                    <span class="workspace-index">03</span>
-                    <span><strong>Referensi</strong><small>Format sitasi akademik</small></span>
-                </li>
-                <li>
-                    <span class="workspace-index">04</span>
-                    <span><strong>Rencana studi</strong><small>Atur jadwal harian</small></span>
-                </li>
-                <li>
-                    <span class="workspace-index">05</span>
-                    <span><strong>Tutor AI</strong><small>Tanya materi secara langsung</small></span>
-                </li>
-            </ol>
+
+            <div class="hero-source">
+                <i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i>
+                <span><strong>Struktur_Data_Bab4.pdf</strong><small>38 halaman materi</small></span>
+            </div>
+
+            <div class="hero-example-card hero-example-summary">
+                <span class="hero-example-label">Rangkuman otomatis</span>
+                <strong>Stack &amp; Queue</strong>
+                <ul class="hero-points">
+                    <li>Stack bekerja LIFO: data terakhir yang masuk keluar paling dulu.</li>
+                    <li>Queue bekerja FIFO: antrean, yang pertama masuk keluar lebih dulu.</li>
+                    <li>Push, pop, enqueue, dan dequeue berjalan dalam O(1).</li>
+                </ul>
+            </div>
+
+            <div class="hero-example-card hero-example-flashcard">
+                <span class="hero-example-label">Flashcard dari materi yang sama</span>
+                <strong>Apa beda stack dan queue?</strong>
+                <p>Stack mengambil data terbaru lebih dulu, queue mengambil data terlama lebih dulu.</p>
+            </div>
+
+            <div class="hero-plan">
+                <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
+                <span><strong>UAS Struktur Data, 22 Nov</strong><small>Jadwal belajar 5 hari, 2 jam per hari</small></span>
+            </div>
+
+            <div class="hero-tool-chips" aria-label="Alat yang tersedia">
+                <span>Rangkuman PDF</span>
+                <span>Flashcard &amp; kuis</span>
+                <span>Sitasi</span>
+                <span>Study planner</span>
+                <span>Tutor AI</span>
+            </div>
+
+            <a href="#text-tools" class="btn-parlo-white hero-map-cta">Coba dengan PDF-mu</a>
         </aside>
     </div>
 </section>
 
 {{-- ========================= WORKSPACE TOOLKITS ========================= --}}
 <div class="workspace-shell">
+
+    {{-- TAB ALAT: hanya satu alat tampil sekaligus, link tetap memakai #hash yang sama --}}
+    <nav class="tool-tabs" aria-label="Pilih alat belajar">
+        <a class="tool-tab" href="#text-tools"><i class="bi bi-file-earmark-text" aria-hidden="true"></i>Rangkuman PDF</a>
+        <a class="tool-tab" href="#flashcards"><i class="bi bi-stack" aria-hidden="true"></i>Flashcards &amp; Kuis</a>
+        <a class="tool-tab" href="#citation"><i class="bi bi-journal-text" aria-hidden="true"></i>Sitasi</a>
+        <a class="tool-tab" href="#planner"><i class="bi bi-calendar2-week" aria-hidden="true"></i>Study Planner</a>
+        <a class="tool-tab" href="#history"><i class="bi bi-clock-history" aria-hidden="true"></i>Riwayat</a>
+    </nav>
+
 
     {{-- SECTION 1: PDF RANGKUMAN --}}
     <section id="text-tools" class="mb-5">
@@ -279,4 +302,90 @@
     </section>
 
 </div>
+
+<script>
+(function () {
+    var shell = document.querySelector('.workspace-shell');
+    if (!shell) return;
+    var ids = ['text-tools', 'flashcards', 'citation', 'planner', 'history'];
+    var tabs = [].slice.call(shell.querySelectorAll('.tool-tab'));
+
+    function show(id) {
+        shell.classList.add('is-tabbed');
+        ids.forEach(function (i) {
+            var sec = document.getElementById(i);
+            if (sec) sec.classList.toggle('is-active', i === id);
+        });
+        tabs.forEach(function (t) {
+            var on = t.getAttribute('href') === '#' + id;
+            t.classList.toggle('active', on);
+            if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+        });
+    }
+
+    var first = location.hash.slice(1);
+    show(ids.indexOf(first) > -1 ? first : ids[0]);
+
+    // Hash lain (mis. #ai-chat-drawer) diabaikan agar tab tidak ter-reset
+    window.addEventListener('hashchange', function () {
+        var h = location.hash.slice(1);
+        if (ids.indexOf(h) > -1) show(h);
+    });
+
+    [].forEach.call(shell.querySelectorAll('.result-panel'), function (panel) {
+        // Bar kecil di atas panel hasil: tombol layar penuh untuk hasil yang panjang
+        var bar = document.createElement('div');
+        bar.className = 'result-bar';
+        bar.innerHTML = '<span>Hasil</span><button type="button" class="result-fs"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i> Layar penuh</button>';
+        panel.parentNode.insertBefore(bar, panel);
+        bar.querySelector('button').addEventListener('click', function () {
+            var p = bar.nextElementSibling;
+            if (p && p.requestFullscreen) p.requestFullscreen();
+        });
+
+        // Jika hasil muncul saat tab lain aktif, pindah ke tab tersebut
+        new MutationObserver(function () {
+            var sec = panel.closest('section');
+            if (sec && !sec.classList.contains('is-active')) location.hash = '#' + sec.id;
+        }).observe(panel, { childList: true });
+    });
+})();
+</script>
+
+<script>
+// Efek miring 3D pada kartu hero mengikuti kursor (dimatikan di layar sentuh / reduced motion)
+(function () {
+    var card = document.querySelector('.hero-workspace-map');
+    var hero = document.querySelector('.hero-perspective-wrapper');
+    if (!card || !hero) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(hover: hover)').matches) return;
+
+    var frame = 0, ev = null;
+    function clamp(v) { return Math.max(-1, Math.min(1, v)); }
+
+    function apply() {
+        frame = 0;
+        var h = hero.getBoundingClientRect(), c = card.getBoundingClientRect();
+        var nx = clamp((ev.clientX - (c.left + c.width / 2)) / (h.width / 2));
+        var ny = clamp((ev.clientY - (c.top + c.height / 2)) / (h.height / 2));
+        card.style.setProperty('--ry', (nx * 9).toFixed(2) + 'deg');
+        card.style.setProperty('--rx', (-ny * 7).toFixed(2) + 'deg');
+        card.style.setProperty('--sx', (-nx * 14).toFixed(1));
+        card.style.setProperty('--sy', (-ny * 10).toFixed(1));
+        card.style.setProperty('--mx', ((ev.clientX - c.left) / c.width * 100).toFixed(1) + '%');
+        card.style.setProperty('--my', ((ev.clientY - c.top) / c.height * 100).toFixed(1) + '%');
+    }
+
+    hero.addEventListener('pointermove', function (e) {
+        ev = e;
+        card.classList.remove('is-leaving');
+        if (!frame) frame = requestAnimationFrame(apply);
+    });
+
+    hero.addEventListener('pointerleave', function () {
+        card.classList.add('is-leaving');
+        ['--rx', '--ry', '--sx', '--sy', '--mx', '--my'].forEach(function (p) { card.style.removeProperty(p); });
+    });
+})();
+</script>
 @endsection

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,7 @@
     <title>{{ $title ?? 'StudiiAI — Autonomous Academic Study Companion' }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
@@ -64,7 +65,7 @@
 <main id="main-content">
     @if (session('status'))
         <div class="topbar-container pt-3">
-            <div class="alert alert-success border-0 mb-0 py-2 px-3 small" role="alert" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25) !important; color: #34d399; border-radius: 999px;">
+            <div class="alert alert-success border-0 mb-0 py-2 px-3 small" role="alert">
                 <i class="bi bi-check2-circle me-1"></i>{{ session('status') }}
             </div>
         </div>
@@ -72,7 +73,7 @@
 
     @if ($errors->any())
         <div class="topbar-container pt-3">
-            <div class="alert alert-danger border-0 mb-0 py-2 px-3 small" role="alert" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25) !important; color: #f87171; border-radius: 12px;">
+            <div class="alert alert-danger border-0 mb-0 py-2 px-3 small" role="alert">
                 <div class="fw-semibold mb-1">Ada input yang perlu diperbaiki:</div>
                 <ul class="mb-0 ps-3">
                     @foreach ($errors->all() as $error)
@@ -95,28 +96,28 @@
             </div>
             <span class="brand-name">StudiiAI</span>
         </div>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column gap-2 p-3">
         <a class="mobile-nav-link" href="#text-tools" data-bs-dismiss="offcanvas">
-            <i class="bi bi-file-earmark-arrow-up me-2 text-muted"></i>PDF Rangkuman
+            <i class="bi bi-file-earmark-arrow-up me-2"></i>PDF Rangkuman
         </a>
         <a class="mobile-nav-link" href="#flashcards" data-bs-dismiss="offcanvas">
-            <i class="bi bi-stack me-2 text-muted"></i>Flashcards & Kuis
+            <i class="bi bi-stack me-2"></i>Flashcards & Kuis
         </a>
         <a class="mobile-nav-link" href="#citation" data-bs-dismiss="offcanvas">
-            <i class="bi bi-journal-text me-2 text-muted"></i>Sitasi
+            <i class="bi bi-journal-text me-2"></i>Sitasi
         </a>
         <a class="mobile-nav-link" href="#planner" data-bs-dismiss="offcanvas">
-            <i class="bi bi-calendar2-week me-2 text-muted"></i>Study Planner
+            <i class="bi bi-calendar2-week me-2"></i>Study Planner
         </a>
         <a class="mobile-nav-link" href="#history" data-bs-dismiss="offcanvas">
-            <i class="bi bi-clock-history me-2 text-muted"></i>Riwayat
+            <i class="bi bi-clock-history me-2"></i>Riwayat
         </a>
         <a class="mobile-nav-link" href="#ai-chat-drawer" data-bs-dismiss="offcanvas" data-open-chat>
-            <i class="bi bi-chat-dots me-2 text-muted"></i>Tutor AI
+            <i class="bi bi-chat-dots me-2"></i>Tutor AI
         </a>
-        <div class="mt-auto pt-3 border-top" style="border-color: rgba(255,255,255,0.08) !important;">
+        <div class="mt-auto pt-3 border-top">
             <div class="small text-muted mb-2">Academic Study Companion</div>
             <button type="button" class="btn-parlo-white w-100" data-open-chat data-bs-dismiss="offcanvas">
                 Tanya Tutor AI
@@ -127,6 +128,12 @@
 
 {{-- ========================= FLOATING AI TUTOR CHATBOT ========================= --}}
 <div id="ai-chat-widget" class="ai-chat-widget">
+    <!-- Teaser: gelembung ajakan di atas tombol (muncul sebentar, bisa ditutup) -->
+    <div class="chat-teaser" data-chat-teaser>
+        <button type="button" class="chat-teaser-open">Bingung sama materinya? <strong>Tanya Tutor AI sekarang</strong></button>
+        <button type="button" class="chat-teaser-close" aria-label="Tutup ajakan">&times;</button>
+    </div>
+
     <!-- Floating Launcher Button -->
     <button type="button" class="chat-launcher-btn" data-toggle-chat aria-label="Buka Chat Tutor AI">
         <i class="bi bi-chat-dots-fill"></i>
@@ -186,16 +193,16 @@
                 </div>
                 <div class="chat-prompt-suggestions mt-2">
                     <button type="button" class="chat-prompt-chip" data-chat-suggest="Jelaskan materi sulit ini dengan analogi kehidupan sehari-hari yang gampang dibayangin: ">
-                        💡 Jelaskan dengan analogi
+                        Jelaskan dengan analogi
                     </button>
                     <button type="button" class="chat-prompt-chip" data-chat-suggest="Bantu saya membuat kerangka (outline) tugas/makalah tentang: ">
-                        📝 Buat kerangka tugas
+                        Buat kerangka tugas
                     </button>
                     <button type="button" class="chat-prompt-chip" data-chat-suggest="Coba berikan saya 3 pertanyaan latihan untuk menguji pemahaman saya tentang: ">
-                        ❓ Uji pemahaman materi
+                        Uji pemahaman materi
                     </button>
                     <button type="button" class="chat-prompt-chip" data-chat-suggest="Beri contoh studi kasus nyata dalam perkuliahan atau industri untuk topik: ">
-                        🎯 Contoh kasus nyata
+                        Contoh kasus nyata
                     </button>
                 </div>
             </div>
@@ -217,6 +224,38 @@
     </div>
 </div>
 
+<script>
+// Menarik perhatian ke Tutor AI: denyut + gelembung ajakan. Berhenti setelah chat dibuka.
+(function () {
+    var w = document.getElementById('ai-chat-widget');
+    if (!w) return;
+    var t = w.querySelector('[data-chat-teaser]');
+    var launcher = w.querySelector('[data-toggle-chat]');
+    var drawer = document.getElementById('ai-chat-drawer');
+
+    function get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+    function set(k) { try { sessionStorage.setItem(k, '1'); } catch (e) {} }
+    function hideTeaser() { if (t) t.classList.remove('is-visible'); }
+    function seen() { w.classList.add('chat-seen'); hideTeaser(); set('studiiai_chat_seen'); }
+
+    if (get('studiiai_chat_seen')) w.classList.add('chat-seen');
+    if (launcher) launcher.addEventListener('click', seen);
+    if (drawer) {
+        new MutationObserver(function () {
+            if (!drawer.classList.contains('d-none')) seen();
+        }).observe(drawer, { attributes: true, attributeFilter: ['class'] });
+    }
+    if (!t) return;
+
+    t.querySelector('.chat-teaser-open').addEventListener('click', function () { if (launcher) launcher.click(); });
+    t.querySelector('.chat-teaser-close').addEventListener('click', function () { hideTeaser(); set('studiiai_teaser_closed'); });
+
+    if (!get('studiiai_chat_seen') && !get('studiiai_teaser_closed')) {
+        setTimeout(function () { if (!w.classList.contains('chat-seen')) t.classList.add('is-visible'); }, 3500);
+        setTimeout(hideTeaser, 20000);
+    }
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

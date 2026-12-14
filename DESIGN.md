@@ -1,52 +1,40 @@
-# StudiiAI Design Direction
+# Desain StudiiAI
 
-## Identity
-StudiiAI is a quiet academic workspace: focused, capable, and reassuring. The design should feel like a modern study desk, not a marketing site or generic AI dashboard.
+## Konsep
+Meja belajar yang rapi: kertas hangat, tinta gelap, sorotan stabilo. Tema terang.
 
-## Palette
-- Base: near-black `#000000` for the canvas.
-- Surfaces: `#08080a`, `#0c0c0f`, `#121217` for clear depth without heavy elevation.
-- Text: white primary, `#a1a1aa` secondary, `#71717a` muted.
-- Accent: emerald `#10b981` only for active or successful states.
-- Keep neutral controls dominant; avoid purple, blue, gradients, glow, and decorative color.
+## Warna
+- Latar: #F6F3EC
+- Kartu: #FFFDF9
+- Latar section selang-seling: #EDE8DD
+- Teks: #1C2320
+- Teks sekunder: #525B55
+- Utama: #1E5B46 (hover #164534), teks di atasnya putih
+- Utama lembut: #DCEBE2
+- Stabilo: #FFE27A, hanya di belakang 1-2 kata penting
+- Garis: #DDD6C8
+- Sukses #2F7D4F, salah #B3432F, selalu disertai ikon atau teks
 
-## Typography
-- System stack: `-apple-system`, `Segoe UI`, `Roboto`, `Helvetica Neue`, Arial.
-- H1 uses a compact responsive scale and tight negative tracking.
-- Section titles use 24–28px and remain visually secondary to the hero.
-- Body and form text stay 14–16px with a 1.5–1.65 line height.
-- Labels use 13px, semibold, and natural capitalization.
+## Tipografi
+- Judul: Fraunces 600
+- Isi dan UI: Plus Jakarta Sans 400/500/600
+- Ukuran: hero 64px (HP 40px), judul section 36px (HP 28px), isi 17px
+- Lebar paragraf maksimal 65 karakter
 
-## Spacing
-- Page shell: 1320px desktop, 24px horizontal gutter.
-- Section rhythm: 72–96px desktop, 40–48px mobile.
-- Card padding: 32px desktop, 20px mobile.
-- Component gaps: 8 / 12 / 16 / 24 / 32px scale.
-- Prefer whitespace and typography over nested borders and repeated card boxes.
+## Layout
+- Lebar konten 1120px, semua section sejajar
+- Jarak section 96px (HP 56px), kelipatan 8px
+- Hero: teks di kiri, contoh hasil rangkuman dan flashcard di kanan
+- Fitur disusun tidak seragam: rangkuman PDF paling besar
 
-## Shape and Depth
-- Small radius for inputs and result surfaces: 6–10px.
-- Medium radius for main workspace cards: 16px.
-- Pills are reserved for navigation and primary actions.
-- Shadows are subtle and limited to the primary elevated surfaces.
-- Borders use low-opacity white and should distinguish structure, not compete with content.
+## Komponen
+- Tombol: tinggi 48px, radius 10px. Satu tombol utama per layar
+- Kartu: radius 16px, garis 1px, bayangan sangat halus
+- Input: label di atas, fokus berupa outline hijau 2px
+- Navbar: menempel di atas, latar solid, menu aktif digaris bawah
+- Upload PDF: area garis putus-putus besar dengan status proses yang jelas
+- Flashcard: seperti kartu indeks, animasi balik 300ms
+- Chat: pesan pengguna hijau lembut, balasan tutor di kartu putih
 
-## Component Language
-- Topbar: compact, sticky, transparent dark, with direct section navigation.
-- Hero: restrained introduction with real study-tool value props, not feature-card marketing.
-- Workspace: one clear form and one clear output area per tool.
-- Buttons: white for primary action, neutral dark for secondary; all states have visible hover/focus feedback.
-- Results: flat reading surfaces, strong section labels, consistent spacing, and a visible empty/loading/error state.
-- Chat: compact slide-out drawer, readable message bubbles, 44px minimum controls, and no emoji as decoration.
-
-## Responsive Behavior
-- Desktop: wide two-column tool layouts with focused form and output panes.
-- Tablet: collapse split tool areas before content becomes cramped.
-- Mobile: single-column content, reduced padding, full-width actions, and a full-width bottom chat drawer.
-- No horizontal page overflow, clipped text, or hover-only interactions.
-
-## Accessibility
-- Normal text: minimum 4.5:1 contrast.
-- Component boundaries and focus indicators: minimum 3:1 contrast.
-- Every control has a visible focus state and accessible name.
-- Loading, success, error, and empty states use text, not color alone.
+## Hindari
+Gradien, glow, latar grid, emoji sebagai ikon, badge versi, angka atau testimoni karangan.
